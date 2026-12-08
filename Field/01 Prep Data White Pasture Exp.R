@@ -32,7 +32,7 @@ Data <- Data %>%
   mutate(
     Live = case_when(
       Height == 0 & Width == 0 ~ 0,
-      Notes %in% c("dead", "gone") ~ 0,
+      Notes %in% c("dead", "gone", "dead stumpy stem") ~ 0,
       Height > 0 & Width > 0 & Notes == "" ~ 1,
       Height > 0 & Width > 0 & str_detect(Notes, "nsect|baby|pic|width|bush|bend|ecumbent|adult|wild|browse damage|horizon|plant still alive") ~ 1,
       Height > 0 & Width > 0 & Notes %in% c("browsed, branching", "branching, browsed", "branched, browsed", "browsed and branching", "browsed, branched") ~ 1,
@@ -45,7 +45,21 @@ Data <- Data %>%
       Height > 0 & Width > 0 & Notes %in% c("Damage", "Some branching ", "some damage ", "partially recumbant",
                                             "browsing, pot has hoofmark", "stepped on", "partially trampled", 
                                             "plant and pot trampled", "branching, trampled pot", "pot trampled, branching",
-                                            "pot and plant trampled", "branching, pot trampled") ~ 1,
+                                            "pot and plant trampled", "branching, pot trampled",
+                                            "browsed, pot trampled", "one leaf but not dead",
+                                            "branching, milkweed growing right next to it", "soil is damp",
+                                            "photo taken", "branching point underground",
+                                            "photo taken, branching", "pot trampled, plant deep",
+                                            "plant trampled, branching", "branching, red spots on leaves",
+                                            "still a milkweed directly next door, branching",
+                                            "defoliated, a few leaves left in axial", "defoliated, about 1/2 a leaf left",
+                                            "photo taken, defoliated", "plant trampled, not browsed",
+                                            "about 1/2 defoliated, and very trampled", "defoliated, photo taken",
+                                            "defoliated, 1/2 a leaf left on plant",
+                                            "more damage from trampling than browsing", "significant trampling, no browsing",
+                                            "maybe slightly trampled, otherwise uninjured",
+                                            "top browsed, leaves remain lower on stem, trampled",
+                                            "defoliated, one leaf remaining") ~ 1,
       Height > 0 & Width > 0 & Notes %in% c("trampled", "very branched", "very branched (3)", "very tiny", "pot trampled", "has grown new leaves", "defoliated") ~ 1,
       str_detect(Notes, "truggling|likely dead|already be dead") ~ 2,
       Notes %in% c("potentially dead", "stem snapped", "maybe not alive", "droopy", 
@@ -53,8 +67,6 @@ Data <- Data %>%
     )
   )
 # I made the executive decision here to ignore trampling (i.e. assume the plant was alive, unless another note suggested otherwise)
-
-
 
 # Look at which plants still need to be scored as dead or alive
 Check <- Data %>%
