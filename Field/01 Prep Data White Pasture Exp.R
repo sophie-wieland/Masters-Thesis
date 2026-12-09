@@ -26,6 +26,18 @@ Data <- bind_rows(AtInstallation, June8, July3, July16, PostGoat, Aug6, Sept8, O
 # Convert the date column to the date class
 Data$Date <- as.Date(Data$Date, format = "%B %d, %Y")
 
+# Add a column for treatment
+Data <- Data %>%
+  mutate(
+    Treatment = case_when(
+      Plot %in% c(6, 10, 5) ~ "ClipLate",
+      Plot %in% c(9, 2, 13) ~ "Control",
+      Plot %in% c(12, 15, 11) ~ "Goats",
+      Plot %in% c(8, 1, 14) ~ "Fire",
+      Plot %in% c(4, 3, 7) ~ "ClipEarly"
+    )
+  )
+
 # Add column for whether or not they were alive
 # Ignore how manual some of this is, my notes column is satanic
 Data <- Data %>%
@@ -59,7 +71,42 @@ Data <- Data %>%
                                             "more damage from trampling than browsing", "significant trampling, no browsing",
                                             "maybe slightly trampled, otherwise uninjured",
                                             "top browsed, leaves remain lower on stem, trampled",
-                                            "defoliated, one leaf remaining") ~ 1,
+                                            "defoliated, one leaf remaining", "trampled, not browsed",
+                                            "defoliated, photo taken (no before photo taken)", "defoliated, few leaves left in axial",
+                                            "defoliated, two leaves close to ground remaining", "most damage appears to be from trampling, not browsing",
+                                            "not browsed, but quite trampled", "branching and trampled",
+                                            "branching and browsed", "has grown new leaves, has about 4 stems peaking through soil",
+                                            "new leaves barely coming in ", "has grown quite a few leaves",
+                                            "has grown new leaves, and has old leaves", "has grown new leaves, pot/plant trampled",
+                                            "has barely grown new, tiny leaves", "pot trampled, has grown new leaves",
+                                            "has grown new leaves, and they're big leaves", "branching, browsed, has grown new leaves",
+                                            "has grown new leaves, but small and very far down stem", "has grown new leaves, but small. trampled",
+                                            "has grown new leaves, but very small", "has grown new leaves, trampled",
+                                            "has grown new leaves, one small. trampled", "has grown new leaves, trampled, basically completely buried",
+                                            "has grown new leaves, very widely branched", "has grown new leaves, pot torn up",
+                                            "has grown new leaves, barely tiny leaves", "has grown new leaves, barely, cow pie nearly on top of it",
+                                            "two distinct stems", "large cowpie", "browsed, very bent",
+                                            "very smashed, bent, trampled", "pot (or potentially plant) trampled and broken",
+                                            "browed, branching", "very trampled", "cattle nearby, half trampled",
+                                            "half-smashed in ground", "main stem has no leaves, branching new stems",
+                                            "main stem no leaves, branching", "small new leaves",
+                                            "browsed, new leaves on upper stem", "branching, reddish/purple of mature plant",
+                                            "red at the bottom", "red, branching", "in cow pie, branching",
+                                            "partially bent/trampled, branching", "plant trampled into the ground",
+                                            "branching. original stem has no leaves, new stem has leaves", "branching. multiple stems? if both stems are measured 15.5 wide",
+                                            "branching, main stem broken", "second dogwood in pot?",
+                                            "browsed, trampled, branching", "original stem dead, plant not dead",
+                                            "browsed, trampled", "trampled, branching, browsed",
+                                            "trampled, buried. what leaves could be found were plucked", "bent stem",
+                                            "browsed, some new leaves", "some new leaves",
+                                            "partially defoliated, not defoliated stem is growing rootes (not defoliated branch was buried during defoliating treatment)",
+                                            "stem with no leaves was measured, presumably dogwood, though hard to id", "browsed?",
+                                            "branching, main stem no leaves", "barely any leaves",
+                                            "branching, no leaves on original stem", "browsing, branching",
+                                            "new leaves (barely), branching, browsed", "branching, no leaves on original stem, new leaves on branched stem",
+                                            "new leaves (barely), branching", "new leaves (barely)",
+                                            "some leaves, browsed, branching", "new leaves sprouting from base",
+                                            "single leaf, branching", "browsed, tiny new leaves") ~ 1,
       Height > 0 & Width > 0 & Notes %in% c("trampled", "very branched", "very branched (3)", "very tiny", "pot trampled", "has grown new leaves", "defoliated") ~ 1,
       str_detect(Notes, "truggling|likely dead|already be dead") ~ 2,
       Notes %in% c("potentially dead", "stem snapped", "maybe not alive", "droopy", 
@@ -72,21 +119,72 @@ Data <- Data %>%
 Check <- Data %>%
   filter(is.na(Live))
 
+# Score the remaining NAs as 2 to manually check
+Data$Live[is.na(Data$Live)] <- 2
+
 # Check plants that were on the cusp, to see if they died by the next survey
 # I.e. Rescore plants assigned Live == 2
+DiagnoseDeath <- Data %>%
+  group_by(ID) %>%
+  filter(any(Live == 2)) %>%
+  arrange(ID, Date)
 
+# Rules:
+# If you are labeled 2, and dead in the next time step (0), you are labeled dead (0) in the initial time step in question
+# If you are 2, and live in the next time step (1), you are labeled live (1)
+# If you are 2, and questionable in the next time step (2), you are labeled live (1)
+# If you are 2 in the last time step (Nov 7), we won't know for sure if you are alive until next spring, the 2 is retained
+Data <- Data %>%
+  group_by(ID) %>%
+  arrange(Date, .by_group = TRUE) %>%
+  mutate(
+    next_live = lead(Live),
+    Live = case_when(
+      Live == 2 & next_live == 0 ~ 0,
+      Live == 2 & next_live %in% c(1, 2) ~ 1,
+      TRUE ~ Live
+    )
+  ) %>%
+  select(-next_live)
 
-# Add a column for treatment
+# Problematic plants
+# 75, 254, and 262 potentially dead in October, unknown in November - check in spring
+# 81 long string of 'potentially dead' - used rule to say it was alive until 1 time step before the first known 0
+# Lazarus plants: 59, 92, 136
 Data <- Data %>%
   mutate(
-    Treatment = case_when(
-      Plot %in% c(6, 10, 5) ~ "ClipLate",
-      Plot %in% c(9, 2, 13) ~ "Control",
-      Plot %in% c(12, 15, 11) ~ "Goats",
-      Plot %in% c(8, 1, 14) ~ "Fire",
-      Plot %in% c(4, 3, 7) ~ "ClipEarly"
+    Live = case_when(
+      row_number() == 333 ~ 1,
+      row_number() == 333 ~ 1,
+      TRUE ~ Live
     )
   )
+
+Code here to fix that
+
+# Complex: 243: fix to be live in June, dead from there on out
+Code here to fix that
+
+# 228, 176 dead from the onset
+Code here to fix that
+
+# Additional check for Lazarus plants
+test <- Data %>%
+  mutate(
+    next_live = lead(Live)
+  ) %>%
+  filter(
+    Live == 0 & next_live == 1
+  )
+# Plants to fix: 9, 21, 125, 135, 136, 183, 301, 331
+
+# Suspicious: 27 (did numbers get flopped with some other plant?), 86
+# 240 either make live in the first time step, or count as dead from the onset
+
+# Fill in the columns for browsing and branching (1s are filled in, just add 0s instead of NAs)
+Data$Browsing[is.na(Data$Browsing)] <- 0
+Data$Branching[is.na(Data$Branching)] <- 0
+
 
 # Convert width to area (measured in cm, I divided it to be in m2)
 Data$Area <- ((pi*(Data$Width^2))/4)/10000

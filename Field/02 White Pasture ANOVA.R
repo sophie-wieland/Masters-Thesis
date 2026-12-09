@@ -18,7 +18,8 @@ Demography <- Demography %>%
   
 # Exclude data points directly after late clip treatment
 SummerDemography <- Demography %>%
-  filter(Date < "2026-10-08")
+  filter(Date < "2026-10-08") %>%
+  filter_out(##Deadplants)
 
 GrowthAOV <- aov(Area ~ GroupedTreatment,
                data = SummerDemography)
@@ -35,11 +36,15 @@ TukeyHSD(GrowthAOV)
 # Repeating with just the Oct 6 data
 FallDemography <- Demography %>%
   filter(Date == "2026-10-06")
+
 FallAOV <- aov(Area ~ GroupedTreatment,
-                 data = SummerDemography)
+                 data = FallDemography)
 summary(FallAOV)
 TukeyHSD(FallAOV)
-# exactly the same as above
+# significant, but not the same as above! coding mistake from before
+# control sig higher than clipearly
+# control is not significantly higher than goats
+# goats and clipearly are not significantly different
 
 # Treatment is significant, so calculate the mean and variance in aerial extent for each treatment
 ControlMean <- FallDemography %>%
@@ -72,3 +77,5 @@ GoatsVar <- FallDemography %>%
   summarise(
     GoatsVar = var(Area)
   )
+
+# output table ANOVA - mean of survival, growth
