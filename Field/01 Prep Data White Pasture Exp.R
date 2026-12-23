@@ -150,23 +150,31 @@ Data <- Data %>%
 # Problematic plants
 # 75, 254, and 262 potentially dead in October, unknown in November - check in spring
 # 81 long string of 'potentially dead' - used rule to say it was alive until 1 time step before the first known 0
-# Lazarus plants: 59, 92, 136
+
+# Lazarus plants:
+# 59, 
+# 92, (gone aboveground for a couple of timesteps, but clearly survived. Marked as 1 for those intermediate steps, still 2 for Nov, see if it's alive in spring)
+# 136, 125, 135, 301, 331 (present in later timesteps, so marked 1 for dead intermediate step)
+# Complex: 243: fixed to be live in June, dead from there on out
+# 228, 176, 240 dead from the onset
 Data <- Data %>%
   mutate(
     Live = case_when(
-      row_number() == 333 ~ 1,
-      row_number() == 333 ~ 1,
+      ID == 92 & Date == "2026-08-06" ~ 1,
+      ID == 92 & Date == "2026-09-08" ~ 1,
+      ID == 136 & Date == "2026-08-06" ~ 1,
+      ID == 243 & Date == "2026-06-08" ~ 1,
+      ID == 243 & Date == "2026-07-16" ~ 0,
+      ID == 228 & Date == "2026-06-02" ~ 0,
+      ID == 176 & Date == "2026-07-16" ~ 0,
+      ID == 125 & Date == "2026-08-06" ~ 1,
+      ID == 135 & Date == "2026-08-06" ~ 1,
+      ID == 301 & Date == "2026-09-08" ~ 1,
+      ID == 331 & Date == "2026-09-08" ~ 1,
+      ID == 240 & Date == "2026-06-08" ~ 0,
       TRUE ~ Live
     )
   )
-
-Code here to fix that
-
-# Complex: 243: fix to be live in June, dead from there on out
-Code here to fix that
-
-# 228, 176 dead from the onset
-Code here to fix that
 
 # Additional check for Lazarus plants
 test <- Data %>%
@@ -176,15 +184,12 @@ test <- Data %>%
   filter(
     Live == 0 & next_live == 1
   )
-# Plants to fix: 9, 21, 125, 135, 136, 183, 301, 331
-
+# Plants to fix: 9, 21, 183
 # Suspicious: 27 (did numbers get flopped with some other plant?), 86
-# 240 either make live in the first time step, or count as dead from the onset
 
 # Fill in the columns for browsing and branching (1s are filled in, just add 0s instead of NAs)
 Data$Browsing[is.na(Data$Browsing)] <- 0
 Data$Branching[is.na(Data$Branching)] <- 0
-
 
 # Convert width to area (measured in cm, I divided it to be in m2)
 Data$Area <- ((pi*(Data$Width^2))/4)/10000
